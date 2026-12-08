@@ -1,6 +1,6 @@
-# Privacy-preserving continuous authentication with FIDO2, FHE and SGX
+# An End-to-End Privacy-Preserving Continuous Authentication System Based on FIDO2 and FHE in Trusted Enclaves
 
-This is the code for the IEEE DSC 2026 paper "An End-to-End Privacy-Preserving Continuous Authentication System Based on FIDO2 and FHE in Trusted Enclaves". The system keeps checking, throughout a session, that the person using a session is still the person who logged in, based on how they type and how they hold and touch their phone. It does this without any server ever holding a user's behavioral template or a match score in the clear.
+This is the code for our paper at IEEE DSC 2026 (Yi-Cian Huang and Po-Wen Chi). The system keeps checking, throughout a session, that the person using a session is still the person who logged in, based on how they type and how they hold and touch their phone. It does this without any server ever holding a user's behavioral template or a match score in the clear.
 
 It is a research prototype. It ran on Azure (an SGX VM plus an ordinary VM) for the measurements in the paper, and everything except the enclave itself also runs on a laptop.
 
