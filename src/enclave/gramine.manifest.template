@@ -1,0 +1,163 @@
+# Gramine manifest template for FHE-FIDO-Bio enclave worker
+#
+# Wraps the trusted-side pipeline (ONNX inference + CKKS encrypt/decrypt
+# + threshold compare) into an SGX enclave via Gramine LibOS. Hosts a
+# long-running worker process that listens on a Unix-domain socket and
+# answers RPC from the host-OS uvicorn server (Normal World).
+#
+# Build:
+#   make SGX=1
+# Run:
+#   make SGX=1 worker          (gramine-sgx, real enclave, long-running)
+#   make SGX=1 smoke           (gramine-sgx, sgx_smoke.py one-shot QA)
+#   make run-direct            (gramine-direct, LibOS only, fast iteration)
+#
+# Template variables expanded by `gramine-manifest`:
+#   {{ entrypoint }}    -> absolute path to the Python interpreter
+#   {{ venv_dir }}      -> absolute path to the project's venv directory
+#   {{ repo_dir }}      -> absolute path to the repo checkout
+#   {{ log_level }}     -> Gramine log verbosity
+#   {{ worker_script }} -> "/app/src/enclave/worker.py" by default,
+#                          override with "/app/src/enclave/sgx_smoke.py"
+#                          for the QA one-shot path
+
+loader.entrypoint.uri = "file:{{ gramine.libos }}"
+libos.entrypoint = "{{ entrypoint }}"
+
+loader.log_level = "{{ log_level }}"
+# Use direct script path (not `python -m ...`) because Gramine's
+# default CWD is /, not /app, so `-m src.enclave.worker` would resolve
+# to /src/__init__.py (not mounted) instead of /app/src/__init__.py.
+# Each worker script does sys.path.insert(0, FHE_FIDO_REPO) at the top
+# so absolute imports still work.
+loader.argv = ["python3", "-u", "{{ worker_script }}"]
+
+loader.env.LD_LIBRARY_PATH = "/lib:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/local/lib:{{ venv_dir }}/lib/python3.10/site-packages/openfhe.libs"
+loader.env.HOME = "/tmp"
+# Site-packages explicitly on PYTHONPATH because Python's venv auto-
+# detection (pyvenv.cfg) does not always fire reliably inside Gramine.
+loader.env.PYTHONPATH = "/app:{{ venv_dir }}/lib/python3.10/site-packages"
+loader.env.VIRTUAL_ENV = "{{ venv_dir }}"
+loader.env.FHE_FIDO_REPO = "/app"
+loader.env.FHE_FIDO_CONFIG = "/app/configs/deploy.yaml"
+loader.env.FHE_FIDO_WORKER_ADDR = "127.0.0.1:17000"
+loader.env.PATH = "{{ venv_dir }}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+loader.env.OMP_NUM_THREADS = "1"
+
+fs.mounts = [
+    # ---- Sealed SecretKey ------------------------------
+    # Gramine 1.9 encrypted FS bound to the SGX MRSIGNER seal key.
+    # The key_name "_sgx_mrsigner" is a magic value Gramine recognises:
+    # the encryption key is derived via SGX EGETKEY with KEYNAME=SEAL
+    # and KEYPOLICY=MRSIGNER, so any enclave signed by the same
+    # MRSIGNER (across re-builds / version bumps) can decrypt SK, but
+    # nothing else can. The host OS (kernel, root, disk snapshot)
+    # sees only ciphertext.
+    #
+    # Single-file mount (not the whole state/fhe_keys/) so public_key /
+    # eval_mult / eval_rot / crypto_context stay plain — they're
+    # shipped to VM 2 in plaintext anyway and the at-rest encryption
+    # buys nothing for them.
+    { type = "encrypted", path = "/sealed", uri = "file:{{ repo_dir }}/state/sealed", key_name = "_sgx_mrsigner" },
+
+    { path = "/lib",                 uri = "file:{{ gramine.runtimedir() }}" },
+    { path = "/lib/x86_64-linux-gnu", uri = "file:/lib/x86_64-linux-gnu" },
+    { path = "/usr",                 uri = "file:/usr" },
+    { path = "/etc",                 uri = "file:/etc" },
+    { path = "{{ entrypoint }}",     uri = "file:{{ entrypoint }}" },
+    { path = "{{ venv_dir }}",       uri = "file:{{ venv_dir }}" },
+    { path = "/app",                 uri = "file:{{ repo_dir }}" },
+    { path = "/tmp",                 uri = "file:/tmp" },
+]
+
+sgx.enclave_size = "4G"
+sgx.max_threads = 32
+sgx.debug = false
+sgx.edmm_enable = true
+sgx.preheat_enclave = false
+# Phase D6 Item 3 — DCAP-based remote attestation.
+#
+# Host-side prerequisites (installed once on the VM, see
+# docs/deployment.md):
+#   1. libsgx-aesm-quote-ex-plugin (default Azure DCsv3 image ships
+#      only launch + pce plugins; without quote-ex AESM returns
+#      error 30 on enclave init with sgx.remote_attestation = "dcap")
+#   2. az-dcap-client + libdcap_quoteprov.so.1 symlinked into
+#      /opt/intel/sgx-aesm-service/aesm/ (aesm's LD_LIBRARY_PATH)
+#   3. AZDCAP_DEBUG_LOG_LEVEL + AZDCAP_CACHE env on aesmd unit
+#   4. the service user in the sgx_prv group
+#
+# Once those are in place the worker reads /dev/attestation/quote
+# inside the enclave to produce an Intel-signed ECDSA quote bound to
+# sha256(fido_pubkey_der). Browser forwards to Azure Attestation
+# Service for verification.
+#
+# STATUS: verified working end to end on Azure DCsv3 — the
+# prerequisites above are installed and the enclave produces a 4734-byte
+# Intel-signed quote that AAS validates to the pinned MRENCLAVE. The "error 30" note above is the
+# historical rationale for the quote-ex prerequisite, not a current bug.
+sgx.remote_attestation = "dcap"
+
+# Allow opening shared libraries / Python modules dynamically loaded
+# from the venv and from /usr/lib without enumerating every single .so
+# in the trusted_files block (which would be hundreds of entries).
+sgx.trusted_files = [
+    "file:{{ gramine.libos }}",
+    "file:{{ entrypoint }}",
+    "file:{{ gramine.runtimedir() }}/",
+    "file:/usr/lib/python3.10/",
+    "file:/usr/lib/x86_64-linux-gnu/",
+    "file:/lib/x86_64-linux-gnu/",
+    "file:{{ venv_dir }}/",
+    "file:{{ repo_dir }}/src/",
+    "file:{{ repo_dir }}/pyproject.toml",
+    "file:{{ repo_dir }}/models/aalto_supcon_20000u_T0p05_keyemb_ms_s0/transformer_biencoder.onnx",
+    "file:{{ repo_dir }}/models/aalto_supcon_20000u_T0p05_keyemb_ms_s0/transformer_biencoder.onnx.data",
+    "file:{{ repo_dir }}/models/aalto_supcon_20000u_T0p05_keyemb_ms_s0/scaler.pkl",
+    "file:{{ repo_dir }}/docs/eval/aalto_supcon_20000u_T0p05_keyemb_ms_s0/metrics.json",
+    # FW-mobile: the two BB-MAS tablet encoders for the in-enclave
+    # four-modal fused path (cfg.enclave.mobile). Hash-pinned so the
+    # fused embedding is computed from the measured models inside the TEE.
+    "file:{{ repo_dir }}/models/bbmas_tablet_keystroke_s0/encoder.onnx",
+    "file:{{ repo_dir }}/models/bbmas_tablet_keystroke_s0/encoder.onnx.data",
+    "file:{{ repo_dir }}/models/bbmas_tablet_keystroke_s0/scaler.pkl",
+    "file:{{ repo_dir }}/models/bbmas_tablet_accel_s0/encoder.onnx",
+    "file:{{ repo_dir }}/models/bbmas_tablet_accel_s0/encoder.onnx.data",
+    "file:{{ repo_dir }}/models/bbmas_tablet_accel_s0/scaler.pkl",
+]
+
+sgx.allowed_files = [
+    "file:/tmp/",
+    "file:/etc/resolv.conf",
+    "file:/etc/hosts",
+    "file:/etc/nsswitch.conf",
+    "file:/etc/host.conf",
+    "file:/etc/ssl/",
+    # aiohttp (pulled in by tno.mpc.communication, the Solution 2 secure-compare
+    # serializer) calls mimetypes at import time, which reads /etc/mime.types.
+    # Without this the enclave worker dies on boot with PermissionError(EPERM).
+    # /etc/localtime + the locale/ssl files are also touched by the new import
+    # chain; allowed read-only so a denied open cannot crash the boot.
+    "file:/etc/mime.types",
+    "file:/etc/localtime",
+    "file:/usr/lib/ssl/openssl.cnf",
+    "file:/usr/lib/locale/",
+    "file:/usr/share/locale/",
+    "file:/proc/sys/",
+    "file:/dev/urandom",
+    # configs/ holds operational settings (threshold override,
+    # use_worker flag, etc.) that change without re-signing the
+    # enclave. Putting it in allowed_files trades the integrity check
+    # for operability; the actual model + scaler + metrics still get
+    # hash-pinned via trusted_files above.
+    "file:{{ repo_dir }}/configs/",
+    # CKKS key bundle directory. secret_key.bin is mounted as
+    # `type = "encrypted"` in fs.mounts above (sealed by MRSIGNER),
+    # so the broader state/ entry here only applies to the non-secret
+    # files (public_key, eval_mult, eval_rot, crypto_context, meta).
+    "file:{{ repo_dir }}/state/",
+]
+
+sys.enable_sigterm_injection = true
+sys.stack.size = "8M"
+sys.brk.max_size = "256M"

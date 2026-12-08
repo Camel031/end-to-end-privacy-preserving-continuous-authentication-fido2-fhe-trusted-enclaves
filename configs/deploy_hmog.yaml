@@ -1,0 +1,86 @@
+# Deployment configuration for the FHE-FIDO-Bio FastAPI server -- HMOG variant.
+#
+# The enclave.mobile block here is the same HMOG four-modal block as in
+# configs/deploy.yaml. This standalone copy is what the host-path tests
+# (tests/test_enclave_4modal_wire.py, tests/test_touch_zero_3modal.py) and
+# scripts/verify_deploy_hmog_host.py load.
+data:
+  aalto_files_dir: data/aalto/Keystrokes/files
+  aalto_max_users: 20000
+  aalto_min_sections_per_user: 5
+  aalto_pad_remainder: true
+  aalto_window_stride: 8
+  dataset: aalto
+  num_features: 5
+  sequence_length: 16
+  use_key_embedding: true
+enclave:
+  model_path: models/aalto_supcon_20000u_T0p05_keyemb_ms_s0/transformer_biencoder.onnx
+  scaler_bundle_path: models/aalto_supcon_20000u_T0p05_keyemb_ms_s0/scaler.pkl
+  metrics_path: docs/eval/aalto_supcon_20000u_T0p05_keyemb_ms_s0/metrics.json
+  threshold_override_squared: 0.30
+  threshold_init: 0.367504
+  use_worker: true
+  worker_addr: 127.0.0.1:17000
+  # HMOG four-modal equal-weight fused path (STAGE2, 2026-07-08).
+  #
+  # Fused dim 4x128 = 512 (each hmog encoder embedding_dim=128). The host
+  # MobileBiometricEngine weights each per-modality L2-normalised embedding,
+  # concatenates, renormalises, then takes a single plain-L2 distance vs the
+  # threshold below (mobile_engine.py _fuse_n + authenticate).
+  #
+  # threshold: the equal_0.25 VALIDATION EER operating point from
+  # docs/eval/hmog_4modal_eer_val.json (fusion_sweep label "equal_0.25").
+  # Selected on val, never on test, so the operating point is not chosen on
+  # the evaluation split. The test JSON reports 0.33112614731069423 as a
+  # report-only test operating point; it must NOT be deployed.
+  #
+  # Per-modality `config:` is MANDATORY here (unlike the bbmas block, which
+  # falls back to configs/bbmas_tablet_*.yaml via _DEFAULT_CONFIGS). HMOG
+  # architecture params differ: keystroke num_features 5 / key_vocab_size 128,
+  # touch num_features 6 / key_vocab_size 4, accel & gyro num_features 4 /
+  # key_vocab_size 0. A wrong config mis-sizes the key-embedding table and
+  # makes load_state_dict fail (keystroke/touch) or embeds at the wrong width.
+  #
+  # No explicit ckpt: -- from_mobile_config resolves run/best_model.pt (the
+  # torch checkpoint the host engine loads). Do NOT point ckpt at encoder.onnx;
+  # that is the enclave-only artifact and would break torch.load.
+  mobile:
+    threshold: 0.3078023570731869
+    # threshold_3: touch-zeroed 3-modal fallback operating point for passive /
+    # continuous auth (touch absent). This is the "drop_touch" VALIDATION EER
+    # operating point from docs/eval/hmog_4modal_eer_val.json (fusion_sweep label
+    # "drop_touch", weights ks/accel/gyro = 1/3 each, touch = 0, val EER 5.22%).
+    # Selected on val, never on test (the test JSON reports 0.3327243819096537 as
+    # a report-only test operating point; it must NOT be deployed). The
+    # touch-zeroed equal-0.25 fusion is geometrically identical to drop_touch
+    # after L2 renorm, so this threshold applies to the 512-d touch-zeroed route.
+    threshold_3: 0.32483028347139525
+    modalities:
+      - {name: keystroke, run: hmog_keystroke_s0, weight: 0.25, config: configs/hmog_keystroke.yaml}
+      - {name: touch,     run: hmog_touch_s0,     weight: 0.25, config: configs/hmog_touch.yaml}
+      - {name: accel,     run: hmog_accel_s0,     weight: 0.25, config: configs/hmog_accel.yaml}
+      - {name: gyro,      run: hmog_gyro_s0,      weight: 0.25, config: configs/hmog_gyro.yaml}
+    # Legacy 2-modal fallback keys (used only by the later enclave steps if
+    # `modalities` is removed; the host Step 1 path ignores these).
+    keystroke_onnx: models/hmog_keystroke_s0/encoder.onnx
+    accel_onnx: models/hmog_accel_s0/encoder.onnx
+    keystroke_scaler: models/hmog_keystroke_s0/scaler.pkl
+    accel_scaler: models/hmog_accel_s0/scaler.pkl
+fhe:
+  first_mod_size: 60
+  num_large_digits: 3
+  poly_degree: 16384
+  scale_bits: 40
+  security_level: 128
+  mode: remote
+  remote_url: http://fhe-server.internal:8001
+  keys_dir: /sealed
+model:
+  d_ff: 512
+  d_model: 256
+  dropout: 0.1
+  embedding_dim: 128
+  key_vocab_size: 95
+  n_heads: 8
+  n_layers: 6

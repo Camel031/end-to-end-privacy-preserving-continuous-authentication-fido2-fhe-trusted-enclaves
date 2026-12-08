@@ -1,0 +1,25 @@
+{
+  "summary": {
+    "server": "http://127.0.0.1:8000",
+    "mrenclave": "unknown",
+    "enrol_size": 1,
+    "cycle_windows": 16,
+    "reset_trust": true,
+    "tau": 0.3078023570731869,
+    "tau_squared": 0.09474229101980966,
+    "n_probes": 1785,
+    "n_errors": 0,
+    "n_prot_verdicts": 1785,
+    "n_genuine": 105,
+    "n_impostor": 1680,
+    "host_frr_at_tau": 0.38095238095238093,
+    "host_far_at_tau": 0.009523809523809525,
+    "verdict_agreement_prot": 0.9994397759103641,
+    "verdict_agreement_demo": 0.9994397759103641,
+    "n_disagree_prot": 1,
+    "d2_gap_max": 0.009457030261631028,
+    "d2_gap_mean": 0.0029515135522535183,
+    "d2_gap_p95": 0.006324574681847728,
+    "note": "Per-probe records omitted from the public copy (they are keyed by HMOG subject ID). One disagreement out of 1785: a genuine probe whose host distance sat 3.5e-4 above tau^2."
+  }
+}

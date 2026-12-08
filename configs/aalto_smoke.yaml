@@ -1,0 +1,55 @@
+# === Data ===
+data:
+  dataset: "aalto"
+  aalto_files_dir: "data/aalto/Keystrokes/files"
+  aalto_max_users: 10
+  aalto_min_sections_per_user: 5
+  aalto_window_stride: 16
+  aalto_pad_remainder: true
+  sequence_length: 32          # window_size for free-text
+  num_features: 5
+
+# === Model ===
+model:
+  d_model: 256
+  n_heads: 8
+  n_layers: 6
+  d_ff: 512
+  dropout: 0.1
+  embedding_dim: 128
+
+# === Training ===
+training:
+  batch_size: 64
+  learning_rate: 0.0001
+  epochs: 1
+  triplet_margin: 0.3
+  weight_decay: 0.0001
+  scheduler_patience: 10
+  min_samples_per_user: 4         # min WINDOWS, not raw sessions
+  mining: "batch_all"
+  warmup_epochs: 0
+  warmup_mining: "batch_all"
+  augment: true
+  jitter_std: 0.02
+  feature_dropout_p: 0.0
+  time_stretch_std: 0.0
+  train_ratio: 0.7
+  val_ratio: 0.15
+  split_seed: 42
+  eer_eval_every: 3
+  log_csv: "docs/eval/training_log.csv"
+  splits_path: "docs/eval/aalto_splits.json"
+
+# === FHE ===
+fhe:
+  poly_degree: 16384
+  scale_bits: 40
+  security_level: 128
+  first_mod_size: 60
+  num_large_digits: 3
+
+# === Enclave ===
+enclave:
+  model_path: "models/transformer_biencoder.onnx"
+  threshold_init: 0.5

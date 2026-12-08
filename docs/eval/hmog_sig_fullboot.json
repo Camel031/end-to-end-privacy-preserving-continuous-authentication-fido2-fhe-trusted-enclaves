@@ -1,0 +1,125 @@
+{
+  "bootstrap_B": 5000,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "note": "full subject bootstrap: genuine AND impostor rebuilt from resampled multiset",
+  "splits": {
+    "val": {
+      "n_users": 15,
+      "point_eer": {
+        "solo_keystroke": 7.086885137152146,
+        "drop_gyro_no_gyro": 6.693422667418492,
+        "drop_touch_no_touch": 5.2215662211018605,
+        "equal_4modal": 4.112905900693226
+      },
+      "per_config_bootstrap_ci": {
+        "solo_keystroke": {
+          "mean_eer": 7.4943066883861205,
+          "ci_low": 2.6922416367156203,
+          "ci_high": 13.845568972980297
+        },
+        "drop_gyro_no_gyro": {
+          "mean_eer": 5.288946892715341,
+          "ci_low": 0.28698173043591546,
+          "ci_high": 11.496882477584299
+        },
+        "drop_touch_no_touch": {
+          "mean_eer": 4.294270077811323,
+          "ci_low": 1.1094893280962184,
+          "ci_high": 8.943674677675533
+        },
+        "equal_4modal": {
+          "mean_eer": 3.6368409527406613,
+          "ci_low": 0.8785525250116798,
+          "ci_high": 7.120528467839701
+        }
+      },
+      "delta_seeds": [
+        {
+          "seed": 0,
+          "contrast": "solo_keystroke_minus_equal_4modal",
+          "delta_mean_pp": 3.785076077445358,
+          "ci_low": -1.1544029107882268,
+          "ci_high": 9.412696795406815,
+          "p_fusion_better": 0.924
+        },
+        {
+          "seed": 1,
+          "contrast": "solo_keystroke_minus_equal_4modal",
+          "delta_mean_pp": 3.855047329189292,
+          "ci_low": -1.0038350073017188,
+          "ci_high": 9.264124375187711,
+          "p_fusion_better": 0.936
+        },
+        {
+          "seed": 2,
+          "contrast": "solo_keystroke_minus_equal_4modal",
+          "delta_mean_pp": 3.932273800301728,
+          "ci_low": -1.0193917185087988,
+          "ci_high": 9.207505957654538,
+          "p_fusion_better": 0.9376
+        }
+      ]
+    },
+    "test": {
+      "n_users": 15,
+      "point_eer": {
+        "solo_keystroke": 6.9940476190476195,
+        "drop_gyro_no_gyro": 2.821428571428569,
+        "drop_touch_no_touch": 6.666666666666665,
+        "equal_4modal": 2.940476190476188
+      },
+      "per_config_bootstrap_ci": {
+        "solo_keystroke": {
+          "mean_eer": 7.158454150970208,
+          "ci_low": 3.0691189393883818,
+          "ci_high": 11.762845213548557
+        },
+        "drop_gyro_no_gyro": {
+          "mean_eer": 2.830818318747964,
+          "ci_low": 0.04208868050109766,
+          "ci_high": 6.110452481290369
+        },
+        "drop_touch_no_touch": {
+          "mean_eer": 6.104899470544272,
+          "ci_low": 1.768129019450682,
+          "ci_high": 11.136957263966188
+        },
+        "equal_4modal": {
+          "mean_eer": 2.694602450209679,
+          "ci_low": 0.021481311885300374,
+          "ci_high": 6.150049350393661
+        }
+      },
+      "delta_seeds": [
+        {
+          "seed": 0,
+          "contrast": "solo_keystroke_minus_equal_4modal",
+          "delta_mean_pp": 4.489708728397545,
+          "ci_low": 0.32208276351777804,
+          "ci_high": 9.056144188972752,
+          "p_fusion_better": 0.9838
+        },
+        {
+          "seed": 1,
+          "contrast": "solo_keystroke_minus_equal_4modal",
+          "delta_mean_pp": 4.449290812569534,
+          "ci_low": 0.3750000000000009,
+          "ci_high": 8.959595959595962,
+          "p_fusion_better": 0.9844
+        },
+        {
+          "seed": 2,
+          "contrast": "solo_keystroke_minus_equal_4modal",
+          "delta_mean_pp": 4.452555561314509,
+          "ci_low": 0.3021830897177421,
+          "ci_high": 8.983864091950432,
+          "p_fusion_better": 0.9848
+        }
+      ]
+    }
+  }
+}

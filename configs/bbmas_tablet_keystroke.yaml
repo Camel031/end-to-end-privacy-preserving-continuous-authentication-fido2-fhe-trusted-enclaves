@@ -1,0 +1,56 @@
+# BB-MAS tablet (Nexus 9) keystroke training.
+# Paired with bbmas_tablet_{touch,accel,gyro}.yaml -- same split_seed,
+# identical train/val/test user partitioning across all four modalities
+# so the 4-modal joint EER eval can fuse paired embeddings.
+data:
+  dataset: bbmas_tablet_keystroke
+  bbmas_root_dir: "data/bbmas/BB-MAS_Dataset"
+  bbmas_n_sessions: 10
+  bbmas_min_events: 16
+  sequence_length: 64
+  bbmas_window_stride: 16
+  bbmas_pad_remainder: true
+  num_features: 5
+  use_key_embedding: true
+enclave:
+  model_path: models/transformer_biencoder_bbmas_tablet_keystroke.onnx
+  threshold_init: 0.5
+fhe:
+  first_mod_size: 60
+  num_large_digits: 3
+  poly_degree: 16384
+  scale_bits: 40
+  security_level: 128
+model:
+  d_ff: 512
+  d_model: 256
+  dropout: 0.1
+  embedding_dim: 128
+  key_vocab_size: 90          # TABLET_KEY_VOCAB_SIZE (89 keys + 1 PAD)
+  n_heads: 8
+  n_layers: 6
+training:
+  augment: false
+  balanced_batch: true
+  batch_size: 64
+  eer_eval_every: 3
+  epochs: 30
+  feature_dropout_p: 0.0
+  jitter_std: 0.0
+  learning_rate: 5.0e-05
+  log_csv: docs/eval/training_log_bbmas_tablet_keystroke.csv
+  min_samples_per_user: 5
+  mining: supcon
+  num_users_per_batch: 8
+  num_windows_per_user: 8
+  scheduler_patience: 10
+  split_seed: 42
+  splits_path: docs/eval/bbmas_tablet_splits.json
+  temperature: 0.05
+  time_stretch_std: 0.0
+  train_ratio: 0.7
+  triplet_margin: 0.0
+  val_ratio: 0.15
+  warmup_epochs: 0
+  warmup_mining: batch_all
+  weight_decay: 0.0001

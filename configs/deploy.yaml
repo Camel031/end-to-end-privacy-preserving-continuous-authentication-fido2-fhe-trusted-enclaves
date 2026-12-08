@@ -1,0 +1,102 @@
+# Deployment configuration for the FHE-FIDO-Bio FastAPI server.
+#
+# Points the enclave engine at the 20000u + key embedding production
+# model (test EER 13.21%, val EER 12.95%). Loaded by src/server/app.py
+# when FHE_FIDO_CONFIG=configs/deploy.yaml or via --config on the CLI.
+data:
+  aalto_files_dir: data/aalto/Keystrokes/files
+  aalto_max_users: 20000
+  aalto_min_sections_per_user: 5
+  aalto_pad_remainder: true
+  aalto_window_stride: 8
+  dataset: aalto
+  num_features: 5
+  sequence_length: 16
+  use_key_embedding: true
+enclave:
+  model_path: models/aalto_supcon_20000u_T0p05_keyemb_ms_s0/transformer_biencoder.onnx
+  scaler_bundle_path: models/aalto_supcon_20000u_T0p05_keyemb_ms_s0/scaler.pkl
+  metrics_path: docs/eval/aalto_supcon_20000u_T0p05_keyemb_ms_s0/metrics.json
+  # When set, this value takes priority over the metrics-file derived
+  # threshold. The metrics EER threshold (squared L2 = 0.394) is the
+  # balanced FAR=FRR=13% operating point — at that setting plenty of
+  # noisy genuine samples still pass. For demo we want stricter:
+  #   0.30 -> FRR ~25%, FAR ~5% (impostor more clearly rejected)
+  #   0.25 -> FRR ~50%, FAR ~2% (very strict; even genuine often rejected)
+  threshold_override_squared: 0.30
+  # Fallback only used if both metrics_path and override are missing.
+  threshold_init: 0.367504
+  # Phase D5: route ONNX inference + CKKS encrypt + CKKS decrypt +
+  # threshold compare through a Gramine-SGX worker process listening
+  # on TCP loopback. When false, those ops run in this uvicorn process
+  # (legacy / local dev path).
+  #
+  # TCP loopback instead of a Unix-domain socket: Gramine's AF_UNIX
+  # sockets stay inside the LibOS namespace and are not reachable from
+  # the host -- bind/listen succeeds but host-OS uvicorn cannot
+  # connect. TCP loopback routes via the host kernel's network stack
+  # which Gramine relays through OCALL.
+  use_worker: true
+  worker_addr: 127.0.0.1:17000
+  # Mobile four-modal path (keystroke + touch + accel + gyro, HMOG encoders).
+  # When this block is present and the model files exist, the worker exposes
+  # the `fused_embed_and_encrypt` op and the fused 512-d embedding (4 x 128,
+  # equal weights, L2-renormalized) enters the same CKKS pipeline as the
+  # keystroke path. The CKKS context provisions rotation keys up to shift 256
+  # from the engine's fused dimension.
+  #
+  # threshold: equal-weight VALIDATION EER operating point from
+  # docs/eval/hmog_4modal_eer_val.json (never chosen on the test split).
+  # threshold_3: touch-absent 3-modal fallback (val "drop_touch" point).
+  mobile:
+    threshold: 0.3078023570731869
+    threshold_3: 0.32483028347139525
+    modalities:
+      - {name: keystroke, run: hmog_keystroke_s0, weight: 0.25, config: configs/hmog_keystroke.yaml}
+      - {name: touch,     run: hmog_touch_s0,     weight: 0.25, config: configs/hmog_touch.yaml}
+      - {name: accel,     run: hmog_accel_s0,     weight: 0.25, config: configs/hmog_accel.yaml}
+      - {name: gyro,      run: hmog_gyro_s0,      weight: 0.25, config: configs/hmog_gyro.yaml}
+    # Legacy 2-modal keys, used only if `modalities` is removed.
+    keystroke_onnx: models/hmog_keystroke_s0/encoder.onnx
+    accel_onnx: models/hmog_accel_s0/encoder.onnx
+    keystroke_scaler: models/hmog_keystroke_s0/scaler.pkl
+    accel_scaler: models/hmog_accel_s0/scaler.pkl
+fhe:
+  first_mod_size: 60
+  num_large_digits: 3
+  poly_degree: 16384
+  scale_bits: 40
+  security_level: 128
+  # mode "local" runs CKKS distance² in-process (single-VM demo).
+  # mode "remote" proxies distance² to an untrusted FHE compute service
+  # at `remote_url`; the secret key never leaves this process. The
+  # remote URL is the blind server's private address (VNet only).
+  mode: remote
+  remote_url: http://fhe-server.internal:8001
+  # When set, the CKKS context + secret key + eval keys are saved to
+  # this directory on first startup and reloaded on every restart, so
+  # encrypted templates already stored on VM 2 stay valid across a
+  # uvicorn bounce. Leave unset to regenerate keys on every startup
+  # (the original behavior; VM 2 templates will be wiped).
+  #
+  # Security: the directory holds an unencrypted SecretKey blob.
+  # Anyone with read access to the path can recover the biometric
+  # template. Keep it on an OS-protected path on a trusted host;
+  # When the enclave worker is in use (cfg.enclave.use_worker=true),
+  # keys_dir is the absolute path INSIDE the enclave. The manifest
+  # mounts `/sealed` as an encrypted directory (key=`fhe_fido_state`)
+  # backed by host-side `state/sealed/`. So `/sealed` here =
+  # `state/sealed/` on disk, AES-encrypted via Gramine PF.
+  #
+  # If you want the legacy plain at-rest behavior (no enclave worker)
+  # set this to `state/fhe_keys` instead — that path is unencrypted
+  # passthrough through the `/app` mount.
+  keys_dir: /sealed
+model:
+  d_ff: 512
+  d_model: 256
+  dropout: 0.1
+  embedding_dim: 128
+  key_vocab_size: 95
+  n_heads: 8
+  n_layers: 6

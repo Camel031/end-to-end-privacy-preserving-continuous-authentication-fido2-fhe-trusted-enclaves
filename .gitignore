@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.pytest_cache/
+.coverage
+dist/
+build/
+
+# Datasets and trained models (see docs/evaluation.md for how to obtain/train)
+/data/
+/models/
+*.onnx
+*.onnx.data
+*.pt
+*.pkl
+*.npz
+
+# Experiment output
+outputs/
+*.log
+docs/eval/*.csv
+
+# Runtime state: CKKS secret keys and Gramine sealed files. Never commit.
+state/
+
+# Gramine build products and signing material
+src/enclave/gramine.manifest
+src/enclave/gramine.manifest.sgx
+src/enclave/gramine.sig
+*.pem
+
+# Secrets and local env
+.env
+.env.*
+
+# Node
+node_modules/
+web-next/.next/
+web-next/tsconfig.tsbuildinfo
+
+# OS
+*:Zone.Identifier
+.DS_Store

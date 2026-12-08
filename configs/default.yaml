@@ -1,0 +1,45 @@
+# === Data ===
+data:
+  cmu_url: "https://www.cs.cmu.edu/~keystroke/DSL-StrongPasswordData.csv"
+  cmu_cache_dir: "data/cmu_keystroke"
+  sequence_length: 50
+  num_features: 5
+
+# === Model ===
+model:
+  d_model: 256
+  n_heads: 8
+  n_layers: 6
+  d_ff: 512
+  dropout: 0.1
+  embedding_dim: 128
+
+# === Training ===
+training:
+  batch_size: 64
+  learning_rate: 0.0003
+  epochs: 100
+  triplet_margin: 1.0
+  weight_decay: 0.0001
+  scheduler_patience: 10
+  min_samples_per_user: 10
+  mining: "batch_all"            # batch_all | batch_semi_hard | batch_hard
+  train_ratio: 0.7
+  val_ratio: 0.15
+  split_seed: 42
+  eer_eval_every: 3              # epochs between val EER evaluations (0 disables)
+  log_csv: "docs/eval/training_log.csv"
+  splits_path: "docs/eval/splits.json"
+
+# === FHE ===
+fhe:
+  poly_degree: 16384
+  scale_bits: 40
+  security_level: 128
+  first_mod_size: 60
+  num_large_digits: 3
+
+# === Enclave ===
+enclave:
+  model_path: "models/transformer_biencoder.onnx"
+  threshold_init: 0.5

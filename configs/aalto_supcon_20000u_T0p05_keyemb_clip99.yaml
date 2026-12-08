@@ -1,0 +1,57 @@
+data:
+  aalto_files_dir: data/aalto/Keystrokes/files
+  aalto_max_users: 20000
+  aalto_min_sections_per_user: 5
+  aalto_pad_remainder: true
+  aalto_window_stride: 8
+  dataset: aalto
+  num_features: 5
+  sequence_length: 16
+  use_key_embedding: true
+  # Outlier-robust scaler: fit MinMax on the [1, 99] percentile band of
+  # each timing feature so 53-second idle-gap outliers no longer compress
+  # normal sub-second timing into a sliver of [0, 1]. Same users/split/
+  # seed as the deployed (no-clip) run so the val EER is comparable.
+  scaler_clip_percentile: 99.0
+enclave:
+  model_path: models/transformer_biencoder.onnx
+  threshold_init: 0.5
+fhe:
+  first_mod_size: 60
+  num_large_digits: 3
+  poly_degree: 16384
+  scale_bits: 40
+  security_level: 128
+model:
+  d_ff: 512
+  d_model: 256
+  dropout: 0.1
+  embedding_dim: 128
+  key_vocab_size: 95
+  n_heads: 8
+  n_layers: 6
+training:
+  augment: false
+  balanced_batch: true
+  batch_size: 64
+  eer_eval_every: 3
+  epochs: 50
+  feature_dropout_p: 0.0
+  jitter_std: 0.0
+  learning_rate: 5.0e-05
+  log_csv: docs/eval/training_log_aalto_supcon_20000u_T0p05_keyemb_clip99.csv
+  min_samples_per_user: 4
+  mining: supcon
+  num_users_per_batch: 8
+  num_windows_per_user: 8
+  scheduler_patience: 10
+  split_seed: 42
+  splits_path: docs/eval/aalto_splits_20000u.json
+  temperature: 0.05
+  time_stretch_std: 0.0
+  train_ratio: 0.7
+  triplet_margin: 0.0
+  val_ratio: 0.15
+  warmup_epochs: 0
+  warmup_mining: batch_all
+  weight_decay: 0.0001

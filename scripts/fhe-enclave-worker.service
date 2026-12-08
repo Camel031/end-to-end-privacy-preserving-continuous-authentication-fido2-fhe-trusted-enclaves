@@ -1,0 +1,31 @@
+[Unit]
+Description=FHE-FIDO-Bio enclave worker (Gramine-SGX)
+After=network.target
+# uvicorn must wait for the worker socket to exist; we declare the
+# ordering, the host-side service depends on this unit.
+Before=fhe-uvicorn.service
+
+[Service]
+Type=simple
+User=fhe
+Group=fhe
+WorkingDirectory=/opt/fhe-fido-bio
+Environment=FHE_FIDO_CONFIG=configs/deploy.yaml
+Environment=FHE_FIDO_REPO=/opt/fhe-fido-bio
+Environment=FHE_FIDO_WORKER_ADDR=127.0.0.1:17000
+# gramine-sgx auto-discovers the manifest from CWD basename "gramine"
+# (it appends .manifest.sgx). The Makefile in src/enclave/ produces
+# that file. We cd there before exec.
+ExecStartPre=/bin/bash -c 'test -f /opt/fhe-fido-bio/src/enclave/gramine.manifest.sgx'
+ExecStart=/usr/bin/gramine-sgx /opt/fhe-fido-bio/src/enclave/gramine
+Restart=on-failure
+RestartSec=5
+# Worker holds the secret key; keep it from being silently killed by
+# OOM unless really desperate.
+OOMScoreAdjust=-100
+# stdout/stderr -> journal, easy to inspect with journalctl -u.
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

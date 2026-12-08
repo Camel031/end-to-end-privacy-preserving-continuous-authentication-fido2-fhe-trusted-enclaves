@@ -1,0 +1,96 @@
+{
+  "dataset": "HMOG smartphone writing sessions (real cross-session)",
+  "eval_pool": "val+test held-out subjects (train subjects excluded: encoders trained on them)",
+  "n_pool_subjects": 30,
+  "folds": 5,
+  "fold_seed": 42,
+  "bootstrap_B": 5000,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "nested_cv": {
+    "point_eer": 3.369861458096751,
+    "bootstrap_ci": {
+      "mean_eer": 3.2237070874408773,
+      "ci_low": 1.0880089955973569,
+      "ci_high": 5.964596612230236
+    },
+    "per_fold": [
+      {
+        "fold": 0,
+        "n_outer": 6,
+        "n_inner": 24,
+        "selected_weights_label": "top3_0.4_0.3_0.3",
+        "selected_weights": [
+          0.4,
+          0.3,
+          0.0,
+          0.3
+        ],
+        "inner_eer": 2.5869759143621787
+      },
+      {
+        "fold": 1,
+        "n_outer": 6,
+        "n_inner": 24,
+        "selected_weights_label": "drop_accel",
+        "selected_weights": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.0,
+          0.3333333333333333
+        ],
+        "inner_eer": 1.6825851670055707
+      },
+      {
+        "fold": 2,
+        "n_outer": 6,
+        "n_inner": 24,
+        "selected_weights_label": "drop_accel",
+        "selected_weights": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.0,
+          0.3333333333333333
+        ],
+        "inner_eer": 3.3882790986308824
+      },
+      {
+        "fold": 3,
+        "n_outer": 6,
+        "n_inner": 24,
+        "selected_weights_label": "top3_0.4_0.3_0.3",
+        "selected_weights": [
+          0.4,
+          0.3,
+          0.0,
+          0.3
+        ],
+        "inner_eer": 3.23953767986658
+      },
+      {
+        "fold": 4,
+        "n_outer": 6,
+        "n_inner": 24,
+        "selected_weights_label": "top3_0.4_0.3_0.3",
+        "selected_weights": [
+          0.4,
+          0.3,
+          0.0,
+          0.3
+        ],
+        "inner_eer": 1.7508756291043648
+      }
+    ]
+  },
+  "equal_weight_reference": {
+    "point_eer": 3.521991275540971,
+    "bootstrap_ci": {
+      "mean_eer": 3.2967430848717445,
+      "ci_low": 1.3309178743961338,
+      "ci_high": 5.0947246453214605
+    }
+  }
+}

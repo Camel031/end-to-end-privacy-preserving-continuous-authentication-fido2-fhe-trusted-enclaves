@@ -1,0 +1,269 @@
+{
+  "dataset": "HMOG smartphone writing sessions (real cross-session)",
+  "split": "test",
+  "n_users": 15,
+  "enrol_size": 3,
+  "method": "Enrollment-template eval with concat fusion across keystroke, touch, accelerometer and gyroscope. Template = mean of the first enrol_size paired joint vectors. Genuine probes: remaining sessions of the target. Impostor probes: every session of every other user. Each per-modality embedding is L2-normalised before concat, then the concatenated vector is re-normalised. Distance metric: L2.",
+  "modalities": [
+    "keystroke",
+    "touch",
+    "accel",
+    "gyro"
+  ],
+  "per_modality_solo": {
+    "keystroke": {
+      "eer_percent": 6.9940476190476195,
+      "threshold": 0.2594244692807711,
+      "auc": 0.9779365079365079,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    "touch": {
+      "eer_percent": 14.416666666666666,
+      "threshold": 0.214066755014283,
+      "auc": 0.9309166666666666,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    "accel": {
+      "eer_percent": 21.648809523809526,
+      "threshold": 0.2829881017104724,
+      "auc": 0.8630873015873016,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    "gyro": {
+      "eer_percent": 16.095238095238095,
+      "threshold": 0.3590271282277124,
+      "auc": 0.9388015873015874,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    }
+  },
+  "fusion_sweep": [
+    {
+      "label": "equal_0.25",
+      "weights": {
+        "keystroke": 0.25,
+        "touch": 0.25,
+        "accel": 0.25,
+        "gyro": 0.25
+      },
+      "eer_percent": 2.9404761904761907,
+      "threshold": 0.33112614731069423,
+      "auc": 0.9968531746031746,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "solo_keystroke",
+      "weights": {
+        "keystroke": 1.0,
+        "touch": 0.0,
+        "accel": 0.0,
+        "gyro": 0.0
+      },
+      "eer_percent": 6.9940476190476195,
+      "threshold": 0.2594244692807711,
+      "auc": 0.9779365079365079,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "solo_touch",
+      "weights": {
+        "keystroke": 0.0,
+        "touch": 1.0,
+        "accel": 0.0,
+        "gyro": 0.0
+      },
+      "eer_percent": 14.416666666666666,
+      "threshold": 0.2140667491465223,
+      "auc": 0.9309166666666666,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "solo_accel",
+      "weights": {
+        "keystroke": 0.0,
+        "touch": 0.0,
+        "accel": 1.0,
+        "gyro": 0.0
+      },
+      "eer_percent": 21.648809523809526,
+      "threshold": 0.28298810116982465,
+      "auc": 0.8630873015873016,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "solo_gyro",
+      "weights": {
+        "keystroke": 0.0,
+        "touch": 0.0,
+        "accel": 0.0,
+        "gyro": 1.0
+      },
+      "eer_percent": 16.095238095238095,
+      "threshold": 0.3590271282277124,
+      "auc": 0.9388015873015874,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "drop_keystroke",
+      "weights": {
+        "keystroke": 0.0,
+        "touch": 0.3333333333333333,
+        "accel": 0.3333333333333333,
+        "gyro": 0.3333333333333333
+      },
+      "eer_percent": 7.779761904761904,
+      "threshold": 0.32942350021861366,
+      "auc": 0.9814920634920635,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "drop_touch",
+      "weights": {
+        "keystroke": 0.3333333333333333,
+        "touch": 0.0,
+        "accel": 0.3333333333333333,
+        "gyro": 0.3333333333333333
+      },
+      "eer_percent": 6.666666666666667,
+      "threshold": 0.3327243819096537,
+      "auc": 0.9879801587301587,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "drop_accel",
+      "weights": {
+        "keystroke": 0.3333333333333333,
+        "touch": 0.3333333333333333,
+        "accel": 0.0,
+        "gyro": 0.3333333333333333
+      },
+      "eer_percent": 2.642857142857143,
+      "threshold": 0.3227456611117069,
+      "auc": 0.9976190476190476,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "drop_gyro",
+      "weights": {
+        "keystroke": 0.3333333333333333,
+        "touch": 0.3333333333333333,
+        "accel": 0.3333333333333333,
+        "gyro": 0.0
+      },
+      "eer_percent": 2.821428571428571,
+      "threshold": 0.2949995236006659,
+      "auc": 0.9964325396825396,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "top2_keystroke0.50_touch",
+      "weights": {
+        "keystroke": 0.5,
+        "touch": 0.5,
+        "accel": 0.0,
+        "gyro": 0.0
+      },
+      "eer_percent": 3.0,
+      "threshold": 0.2747095743133488,
+      "auc": 0.9948650793650794,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "top2_keystroke0.60_touch",
+      "weights": {
+        "keystroke": 0.6,
+        "touch": 0.4,
+        "accel": 0.0,
+        "gyro": 0.0
+      },
+      "eer_percent": 2.761904761904762,
+      "threshold": 0.2685043819078769,
+      "auc": 0.9953174603174603,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "top2_keystroke0.70_touch",
+      "weights": {
+        "keystroke": 0.7,
+        "touch": 0.30000000000000004,
+        "accel": 0.0,
+        "gyro": 0.0
+      },
+      "eer_percent": 3.7559523809523805,
+      "threshold": 0.26937680275655074,
+      "auc": 0.9943174603174603,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "top2_keystroke0.80_touch",
+      "weights": {
+        "keystroke": 0.8,
+        "touch": 0.19999999999999996,
+        "accel": 0.0,
+        "gyro": 0.0
+      },
+      "eer_percent": 5.43452380952381,
+      "threshold": 0.2715167867991895,
+      "auc": 0.9895079365079364,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "top3_0.4_0.3_0.3",
+      "weights": {
+        "keystroke": 0.4,
+        "touch": 0.3,
+        "accel": 0.0,
+        "gyro": 0.3
+      },
+      "eer_percent": 2.4047619047619047,
+      "threshold": 0.30456092272413615,
+      "auc": 0.997781746031746,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    },
+    {
+      "label": "inverse_eer",
+      "weights": {
+        "keystroke": 0.44588194123464453,
+        "touch": 0.21631349337353736,
+        "accel": 0.14405039344259207,
+        "gyro": 0.19375417194922612
+      },
+      "eer_percent": 2.6726190476190474,
+      "threshold": 0.3019848417749308,
+      "auc": 0.997484126984127,
+      "n_genuine": 75,
+      "n_impostor": 1680
+    }
+  ],
+  "best": {
+    "label": "top3_0.4_0.3_0.3",
+    "weights": {
+      "keystroke": 0.4,
+      "touch": 0.3,
+      "accel": 0.0,
+      "gyro": 0.3
+    },
+    "eer_percent": 2.4047619047619047,
+    "threshold": 0.30456092272413615,
+    "auc": 0.997781746031746,
+    "n_genuine": 75,
+    "n_impostor": 1680
+  }
+}

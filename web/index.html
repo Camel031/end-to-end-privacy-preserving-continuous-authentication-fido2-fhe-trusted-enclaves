@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FHE-FIDO-BIO · Keystroke Biometric Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/web/style.css?v=__VER__" />
+</head>
+<body>
+  <div class="aurora"></div>
+  <div class="grain"></div>
+
+  <header class="hero">
+    <div class="hero-mark">
+      <span class="mark-glyph">◆</span>
+      <span class="mark-label">FHE / FIDO / BIO</span>
+    </div>
+    <h1 class="hero-title">
+      Keystroke Biometric Authentication<br />
+      <em>under Homomorphic Encryption.</em>
+    </h1>
+    <p class="hero-sub">
+      A continuous-authentication prototype that proves identity from typing
+      rhythm — without ever revealing the biometric template to the server.
+      Embeddings are computed inside a trusted enclave, transmitted under
+      CKKS, and compared in ciphertext space.
+    </p>
+    <div class="hero-meta">
+      <span class="meta-dot" id="serverDot"></span>
+      <span class="meta-key">Authenticator</span>
+      <span class="meta-val" id="serverStatus">connecting…</span>
+      <span class="meta-divider"></span>
+      <span class="meta-key">Threshold²</span>
+      <span class="meta-val mono" id="thresholdValue">—</span>
+      <span class="meta-divider"></span>
+      <span class="meta-key">FHE compute</span>
+      <span class="meta-val mono" id="fheMode">—</span>
+      <span class="meta-divider"></span>
+      <span class="meta-key">Enclave</span>
+      <span
+        class="meta-val mono"
+        id="attestationValue"
+        title="MRENCLAVE hash from the signed gramine.sig (DCAP-lite)"
+      >—</span>
+      <span class="meta-divider"></span>
+      <span class="meta-key">Attestation</span>
+      <span
+        class="meta-val mono"
+        id="attestationStatus"
+        title="Intel SGX DCAP attestation verified by Azure Attestation Service"
+      >…</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- ENROLL -->
+    <section class="panel" data-panel="enroll">
+      <div class="panel-head">
+        <span class="panel-num">01</span>
+        <div>
+          <h2>Enrollment</h2>
+          <p>Register your typing signature.</p>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field-label">User identifier</span>
+        <input
+          type="text"
+          id="enrollUserId"
+          value="demo_user"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </label>
+
+      <label class="field">
+        <span class="field-label">Type freely (≥ 16 keystrokes)</span>
+        <textarea
+          id="enrollText"
+          rows="4"
+          placeholder="The quick brown fox jumps over the lazy dog."
+          autocomplete="off"
+          spellcheck="false"
+        ></textarea>
+      </label>
+
+      <div class="meter">
+        <div class="meter-track">
+          <div class="meter-fill" id="enrollMeter"></div>
+        </div>
+        <span class="meter-text">
+          <span id="enrollCount" class="mono">0</span>
+          <span class="meter-unit">/ 16 keystrokes</span>
+        </span>
+      </div>
+
+      <div class="actions">
+        <button id="enrollBtn" class="btn btn-primary" disabled>
+          <span class="btn-label">Enroll</span>
+          <span class="btn-arrow">→</span>
+        </button>
+        <button id="enrollReset" class="btn btn-ghost">Clear</button>
+      </div>
+
+      <div class="panel-output">
+        <div id="enrollPipeline" class="pipeline hidden"></div>
+        <div id="enrollResult" class="result hidden"></div>
+      </div>
+    </section>
+
+    <!-- AUTH -->
+    <section class="panel" data-panel="auth">
+      <div class="panel-head">
+        <span class="panel-num">02</span>
+        <div>
+          <h2>Authentication</h2>
+          <p>Verify identity by typing rhythm.</p>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Claimed user identifier</span>
+        <div class="field-select-wrap">
+          <select id="authUserId" disabled>
+            <option value="">— no users enrolled —</option>
+          </select>
+          <span class="field-select-chevron">▾</span>
+        </div>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Type a verification sample</span>
+        <textarea
+          id="authText"
+          rows="4"
+          placeholder="Pack my box with five dozen liquor jugs."
+          autocomplete="off"
+          spellcheck="false"
+        ></textarea>
+      </label>
+
+      <div class="meter">
+        <div class="meter-track">
+          <div class="meter-fill" id="authMeter"></div>
+        </div>
+        <span class="meter-text">
+          <span id="authCount" class="mono">0</span>
+          <span class="meter-unit">/ 16 keystrokes</span>
+        </span>
+      </div>
+
+      <div class="actions">
+        <button id="authBtn" class="btn btn-primary" disabled>
+          <span class="btn-label">Authenticate</span>
+          <span class="btn-arrow">→</span>
+        </button>
+        <button id="authReset" class="btn btn-ghost">Clear</button>
+      </div>
+
+      <div class="panel-output">
+        <div id="authPipeline" class="pipeline hidden"></div>
+        <div id="authResult" class="result hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="enrolled-strip">
+    <div class="enrolled-head">
+      <span class="enrolled-label">Enrolled users</span>
+      <button id="refreshUsers" class="btn-link">↻ refresh</button>
+      <button id="resetAll" class="btn-link danger">⌫ reset all</button>
+    </div>
+    <div class="enrolled-list" id="enrolledList">
+      <span class="enrolled-empty">no users enrolled yet</span>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-row">
+      <div class="footer-cell">
+        <span class="footer-key">Test EER</span>
+        <span class="footer-val">13.21<span class="unit">%</span></span>
+      </div>
+      <div class="footer-cell">
+        <span class="footer-key">Test AUC</span>
+        <span class="footer-val">0.937</span>
+      </div>
+      <div class="footer-cell">
+        <span class="footer-key">Model</span>
+        <span class="footer-val mono">3.22M</span>
+      </div>
+      <div class="footer-cell">
+        <span class="footer-key">FHE</span>
+        <span class="footer-val mono">CKKS · N=16384 · 128-bit</span>
+      </div>
+      <div class="footer-cell">
+        <span class="footer-key">Dataset</span>
+        <span class="footer-val">Aalto Keystrokes · 20k users</span>
+      </div>
+    </div>
+    <div class="footer-row footer-row-sub">
+      <span>FIDO2 + FHE continuous authentication demo</span>
+      <span class="mono" id="apiBase">localhost:8000</span>
+    </div>
+  </footer>
+
+  <script src="/web/app.js?v=__VER__"></script>
+</body>
+</html>

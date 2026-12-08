@@ -1,0 +1,36 @@
+# Single-process development configuration (no SGX, no second VM).
+#
+# Same keystroke model and CKKS parameters as configs/deploy.yaml, but the
+# ONNX inference, CKKS encrypt/decrypt and the homomorphic distance all run
+# inside one uvicorn process. This exercises the API and the CKKS pipeline;
+# it does NOT provide the trust split of the real deployment (one process
+# holds both the secret key and the encrypted templates), and the verdict is
+# computed by plain decryption rather than by the two-party comparison.
+#
+#   FHE_FIDO_CONFIG=configs/local.yaml uvicorn src.server.app:app --port 8000
+data:
+  dataset: aalto
+  num_features: 5
+  sequence_length: 16
+  use_key_embedding: true
+enclave:
+  model_path: models/aalto_supcon_20000u_T0p05_keyemb_ms_s0/transformer_biencoder.onnx
+  scaler_bundle_path: models/aalto_supcon_20000u_T0p05_keyemb_ms_s0/scaler.pkl
+  threshold_override_squared: 0.30
+  threshold_init: 0.367504
+  use_worker: false
+fhe:
+  first_mod_size: 60
+  num_large_digits: 3
+  poly_degree: 16384
+  scale_bits: 40
+  security_level: 128
+  mode: local
+model:
+  d_ff: 512
+  d_model: 256
+  dropout: 0.1
+  embedding_dim: 128
+  key_vocab_size: 95
+  n_heads: 8
+  n_layers: 6

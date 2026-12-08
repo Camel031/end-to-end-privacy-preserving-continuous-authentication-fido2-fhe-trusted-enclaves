@@ -1,0 +1,60 @@
+# HMOG accelerometer training (writing sessions, real cross-session).
+# IMU decimated ~100 Hz -> ~25 Hz (hmog_imu_decimate: 4). Continuous features
+# only. Paired with hmog_{keystroke,touch,gyro}.yaml -- identical split_seed.
+data:
+  dataset: hmog_accel
+  bbmas_root_dir: "data/hmog/extracted/public_dataset"
+  bbmas_n_sessions: 24
+  bbmas_min_events: 16
+  hmog_task_filter: writing
+  hmog_touch_source: TouchEvent
+  hmog_imu_decimate: 4
+  hmog_min_imu_events: 200
+  sequence_length: 128
+  bbmas_window_stride: 64
+  bbmas_pad_remainder: true
+  num_features: 4
+  use_key_embedding: false
+  scaler_clip_percentile: 99.0   # IMU has walking outliers; plain MinMax collapses the bulk
+enclave:
+  model_path: models/transformer_biencoder_hmog_accel.onnx
+  threshold_init: 0.5
+fhe:
+  first_mod_size: 60
+  num_large_digits: 3
+  poly_degree: 16384
+  scale_bits: 40
+  security_level: 128
+model:
+  d_ff: 512
+  d_model: 256
+  dropout: 0.1
+  embedding_dim: 128
+  key_vocab_size: 0
+  n_heads: 8
+  n_layers: 6
+training:
+  augment: false
+  balanced_batch: true
+  batch_size: 64
+  eer_eval_every: 0        # select best by val loss; post-hoc fused-EER sweep picks the epoch
+  epochs: 30
+  feature_dropout_p: 0.0
+  jitter_std: 0.0
+  learning_rate: 5.0e-05
+  log_csv: docs/eval/training_log_hmog_accel.csv
+  min_samples_per_user: 8
+  mining: supcon
+  num_users_per_batch: 8
+  num_windows_per_user: 8
+  scheduler_patience: 10
+  split_seed: 42
+  splits_path: docs/eval/hmog_splits.json
+  temperature: 0.05
+  time_stretch_std: 0.0
+  train_ratio: 0.7
+  triplet_margin: 0.0
+  val_ratio: 0.15
+  warmup_epochs: 0
+  warmup_mining: batch_all
+  weight_decay: 0.0001

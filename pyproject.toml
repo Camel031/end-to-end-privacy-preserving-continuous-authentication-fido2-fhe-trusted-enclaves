@@ -1,0 +1,53 @@
+[project]
+name = "fhe-fido-bio"
+version = "0.1.0"
+description = "Privacy-Preserving Continuous Behavioral Authentication via FIDO2 + FHE"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.0",
+    "numpy>=2.0",
+    "onnx>=1.17",
+    "onnxruntime>=1.16",
+    "openfhe",
+    "fastapi>=0.115",
+    "uvicorn>=0.34",
+    "pyyaml>=6.0",
+    "scikit-learn>=1.6",
+    "requests>=2.32",
+    # ECDSA P-256 for FIDO2 two-step signature (spec FR-6); enclave-bound signing
+    # of (nonce || verdict || sha256(ct_dist)).
+    "cryptography>=42.0",
+    # WebAuthn registration / authentication ceremony for the browser
+    # demo (Next.js front-end at web-next/). Server side of the
+    # passkey flow that complements the enclave-side FIDO assertion
+    # in src/fido/credential.py.
+    "webauthn>=2.0",
+    # 2-party secure comparison (Veugen/DGK) for the C1-safe verdict
+    # (src/fhe/secure_compare.py). Pinned: these TNO releases interoperate;
+    # mixing versions raises ImportError. gmpy2 accelerates Paillier ~7x and
+    # is self-contained under Gramine.
+    "tno.mpc.protocols.secure_comparison==4.1.2.post1",
+    "tno.mpc.encryption_schemes.dgk==2.1.1",
+    "tno.mpc.encryption_schemes.paillier==2.1.1",
+    "tno.mpc.encryption_schemes.utils==0.12.3",
+    "tno.mpc.communication==4.8.1",
+    "gmpy2>=2.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=6.0",
+    "httpx>=0.28",
+]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"

@@ -1,0 +1,32 @@
+{
+  "params": {
+    "poly_degree": 16384,
+    "scale_bits": 40,
+    "security_level": 128,
+    "mult_depth": 2
+  },
+  "dim": 128,
+  "trials": 200,
+  "threshold_squared": 0.3,
+  "abs_error": {
+    "compressed_1_limb": {
+      "max": 8.111908802455048e-07,
+      "mean": 3.888455222644804e-07,
+      "p99": 7.594663134913304e-07
+    },
+    "uncompressed": {
+      "max": 1.584836972767789e-08,
+      "mean": 5.42179348417271e-09,
+      "p99": 1.531954754163678e-08
+    }
+  },
+  "masked_path_abs_error": {
+    "max": 0.001697593484891513,
+    "mean": 0.0008170289757682236,
+    "p99": 0.0016848245516803216
+  },
+  "margin_ratio_threshold_over_maxerr": {
+    "compressed_1_limb": 369826.64290950337,
+    "uncompressed": 18929391.802115414
+  }
+}
